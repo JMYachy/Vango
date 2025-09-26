@@ -25,6 +25,11 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
   final TextEditingController _firstnameController = TextEditingController();
   final TextEditingController _middlenameController = TextEditingController();
   final TextEditingController _lastnameController = TextEditingController();
+  final TextEditingController _birthdateController = TextEditingController();
+  final TextEditingController _ownerAddressController = TextEditingController();
+  final TextEditingController _contactNumberController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _permitDateController = TextEditingController();
 
   String? _selectedGender;
   File? _businessPermitImage;
@@ -34,7 +39,23 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.camera);
     if (picked != null) {
-      setState(() { _businessPermitImage = File(picked.path); });
+      setState(() {
+        _businessPermitImage = File(picked.path);
+      });
+    }
+  }
+
+  Future<void> _pickDate(TextEditingController controller) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = picked.toIso8601String().split("T").first;
+      });
     }
   }
 
@@ -65,6 +86,11 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
         middlename: _middlenameController.text,
         lastname: _lastnameController.text,
         gender: _selectedGender!,
+        birthdate: _birthdateController.text,
+        ownerAddress: _ownerAddressController.text,
+        contactNumber: _contactNumberController.text,
+        email: _emailController.text,
+        dateOfBusinessPermitRegistration: _permitDateController.text,
       );
 
       setState(() => _isLoading = false);
@@ -178,7 +204,7 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
                             const SizedBox(height: 16),
                             const Align(
                               alignment: Alignment.centerLeft,
-                              child: Text('Manager Details', style: TextStyle(fontWeight: FontWeight.bold)),
+                              child: Text('Owner Details', style: TextStyle(fontWeight: FontWeight.bold)),
                             ),
                             TextFormField(
                               controller: _usernameController,
@@ -205,22 +231,39 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
                               decoration: const InputDecoration(labelText: 'Last Name'),
                               validator: (value) => value!.isEmpty ? 'Enter last name' : null,
                             ),
-                            const SizedBox(height: 16),
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text('Gender', style: TextStyle(fontWeight: FontWeight.bold)),
+                            TextFormField(
+                              controller: _birthdateController,
+                              readOnly: true,
+                              decoration: InputDecoration(
+                                labelText: 'Birthdate',
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.calendar_today, color: colorBlue),
+                                  onPressed: () => _pickDate(_birthdateController),
+                                ),
+                              ),
                             ),
-                            RadioListTile<String>(
-                              title: const Text('Male'),
-                              value: 'Male',
-                              groupValue: _selectedGender,
-                              onChanged: (value) => setState(() => _selectedGender = value),
+                            TextFormField(
+                              controller: _ownerAddressController,
+                              decoration: const InputDecoration(labelText: 'Owner Address'),
                             ),
-                            RadioListTile<String>(
-                              title: const Text('Female'),
-                              value: 'Female',
-                              groupValue: _selectedGender,
-                              onChanged: (value) => setState(() => _selectedGender = value),
+                            TextFormField(
+                              controller: _contactNumberController,
+                              decoration: const InputDecoration(labelText: 'Contact Number'),
+                            ),
+                            TextFormField(
+                              controller: _emailController,
+                              decoration: const InputDecoration(labelText: 'Email'),
+                            ),
+                            TextFormField(
+                              controller: _permitDateController,
+                              readOnly: true,
+                              decoration: InputDecoration(
+                                labelText: 'Permit Registration Date',
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.calendar_today, color: colorBlue),
+                                  onPressed: () => _pickDate(_permitDateController),
+                                ),
+                              ),
                             ),
                             const SizedBox(height: 20),
                             SizedBox(

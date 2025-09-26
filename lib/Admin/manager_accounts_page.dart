@@ -14,13 +14,30 @@ class ManagerAccountsPage extends StatefulWidget {
 
 class _ManagerAccountsPageState extends State<ManagerAccountsPage> {
   List<Map<String, dynamic>> _managers = [];
+  List<Map<String, dynamic>> _terminals = [];
   bool _isLoading = true;
   String? _error;
+  int? _selectedTerminalId;
 
   @override
   void initState() {
     super.initState();
-    _fetchManagers();
+    _loadTerminals();
+  }
+
+  Future<void> _loadTerminals() async {
+    try {
+      final terms = await ManagerService.getTerminals();
+      setState(() {
+        _terminals = terms;
+      });
+      _fetchManagers();
+    } catch (e) {
+      setState(() {
+        _error = "Failed to load terminals: $e";
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _fetchManagers() async {
@@ -29,7 +46,10 @@ class _ManagerAccountsPageState extends State<ManagerAccountsPage> {
       _error = null;
     });
     try {
-      final managers = await ManagerService.getManagers();
+      final managers = _selectedTerminalId == null
+          ? await ManagerService.getManagers()
+          : await ManagerService.getManagersByTerminal(_selectedTerminalId!);
+
       setState(() {
         _managers = managers;
         _isLoading = false;
@@ -68,6 +88,62 @@ class _ManagerAccountsPageState extends State<ManagerAccountsPage> {
                     ),
                   ),
                 ),
+
+                // ✅ Styled Terminal dropdown filter
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colorBlue, width: 2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 4,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: DropdownButton<int>(
+                    value: _selectedTerminalId,
+                    isExpanded: true,
+                    underline: const SizedBox(), // remove default underline
+                    icon: const Icon(Icons.arrow_drop_down, color: colorBlue),
+                    style: const TextStyle(
+                      color: colorBlue,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    hint: const Text(
+                      "Select Terminal",
+                      style: TextStyle(
+                        color: colorBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: null,
+                        child: Text("All Terminals"),
+                      ),
+                      ..._terminals.map((t) {
+                        return DropdownMenuItem<int>(
+                          value: int.parse(t['terminalId'].toString()),
+                          child: Text(t['terminalName'].toString()),
+                        );
+                      }).toList(),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedTerminalId = value;
+                      });
+                      _fetchManagers();
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(12),

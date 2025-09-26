@@ -16,11 +16,16 @@ class AddDispatcherPage extends StatefulWidget {
 
 class _AddDispatcherPageState extends State<AddDispatcherPage> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _firstnameController = TextEditingController();
-  final TextEditingController _middlenameController = TextEditingController();
-  final TextEditingController _lastnameController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _firstnameController = TextEditingController();
+  final _middlenameController = TextEditingController();
+  final _lastnameController = TextEditingController();
+  final _birthdateController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _contactNumberController = TextEditingController();
+  final _emailController = TextEditingController();
+  String? _selectedGender;
 
   Future<void> _addDispatcher() async {
     if (_formKey.currentState!.validate()) {
@@ -30,8 +35,14 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
         "firstname": _firstnameController.text.trim(),
         "middlename": _middlenameController.text.trim(),
         "lastname": _lastnameController.text.trim(),
+        "gender": _selectedGender ?? '',
+        "birthdate": _birthdateController.text.trim(),
+        "address": _addressController.text.trim(),
+        "contactNumber": _contactNumberController.text.trim(),
+        "email": _emailController.text.trim(),
         "terminalId": widget.terminalId.toString(),
         "status": "Active",
+        "role": "Dispatcher",
       };
 
       try {
@@ -108,26 +119,20 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
                           TextFormField(
                             controller: _usernameController,
                             decoration: const InputDecoration(labelText: 'Username'),
-                            validator: (value) => value!.isEmpty
-                                ? 'Username is required'
-                                : null,
+                            validator: (v) => v!.isEmpty ? 'Username is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _passwordController,
                             decoration: const InputDecoration(labelText: 'Password'),
                             obscureText: true,
-                            validator: (value) => value!.isEmpty
-                                ? 'Password is required'
-                                : null,
+                            validator: (v) => v!.isEmpty ? 'Password is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _firstnameController,
                             decoration: const InputDecoration(labelText: 'First Name'),
-                            validator: (value) => value!.isEmpty
-                                ? 'First name is required'
-                                : null,
+                            validator: (v) => v!.isEmpty ? 'First name is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
@@ -138,9 +143,37 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
                           TextFormField(
                             controller: _lastnameController,
                             decoration: const InputDecoration(labelText: 'Last Name'),
-                            validator: (value) => value!.isEmpty
-                                ? 'Last name is required'
-                                : null,
+                            validator: (v) => v!.isEmpty ? 'Last name is required' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<String>(
+                            value: _selectedGender,
+                            items: const [
+                              DropdownMenuItem(value: "Male", child: Text("Male")),
+                              DropdownMenuItem(value: "Female", child: Text("Female")),
+                            ],
+                            onChanged: (val) => setState(() => _selectedGender = val),
+                            decoration: const InputDecoration(labelText: 'Gender'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _birthdateController,
+                            decoration: const InputDecoration(labelText: 'Birthdate (YYYY-MM-DD)'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _addressController,
+                            decoration: const InputDecoration(labelText: 'Address'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _contactNumberController,
+                            decoration: const InputDecoration(labelText: 'Contact Number'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _emailController,
+                            decoration: const InputDecoration(labelText: 'Email'),
                           ),
                           const SizedBox(height: 32),
                           ElevatedButton(

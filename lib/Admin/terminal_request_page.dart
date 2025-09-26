@@ -14,7 +14,7 @@ class TerminalRequestsPage extends StatefulWidget {
 
 class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
   final TerminalRequestsService _service =
-  TerminalRequestsService(baseUrl: "http://10.0.2.2/api"); // add :8080 if needed
+  TerminalRequestsService(baseUrl: "https://vangoph.com/api");
 
   List<Map<String, dynamic>> _requests = [];
   bool _isLoading = true;
@@ -97,7 +97,11 @@ class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
                         ? const Center(child: CircularProgressIndicator())
                         : _requests.isEmpty
                         ? const Center(
-                        child: Text('No pending requests.', style: TextStyle(color: colorBlue)))
+                      child: Text(
+                        'No pending requests.',
+                        style: TextStyle(color: colorBlue),
+                      ),
+                    )
                         : ListView.separated(
                       itemCount: _requests.length,
                       separatorBuilder: (context, index) => const Divider(),
@@ -108,8 +112,15 @@ class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
 
                         final subtitleWidgets = <Widget>[
                           Text(
-                            'Manager: ${request['username'] ?? ''}\n'
-                                'Address: ${request['address'] ?? ''}\n'
+                            'Owner: ${request['firstname'] ?? ''} '
+                                '${request['middlename'] ?? ''} '
+                                '${request['lastname'] ?? ''}\n'
+                                'Username: ${request['username'] ?? ''}\n'
+                                'Gender: ${request['gender'] ?? ''}\n'
+                                'Birthdate: ${request['birthdate'] ?? ''}\n'
+                                'Contact: ${request['contactNumber'] ?? ''}\n'
+                                'Email: ${request['email'] ?? ''}\n'
+                                'Address: ${request['ownerAddress'] ?? ''}\n'
                                 'Business Permit: ${fileName ?? ''}',
                           ),
                         ];
@@ -117,44 +128,18 @@ class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
                         if (imgUrl.isNotEmpty) {
                           subtitleWidgets.add(const SizedBox(height: 8));
                           subtitleWidgets.add(
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ImageViewerPage(
-                                      imageUrl: imgUrl,
-                                      heroTag: fileName!, // safe because imgUrl not empty
-                                      title: 'Business Permit',
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Hero(
-                                tag: fileName!,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    imgUrl,
-                                    height: 90,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                    loadingBuilder: (c, w, p) {
-                                      if (p == null) return w;
-                                      return Container(
-                                        height: 90,
-                                        alignment: Alignment.center,
-                                        child: const SizedBox(
-                                            height: 22, width: 22, child: CircularProgressIndicator()),
-                                      );
-                                    },
-                                    errorBuilder: (c, e, s) => Container(
-                                      height: 90,
-                                      alignment: Alignment.center,
-                                      color: Colors.black12,
-                                      child: const Text('Image unavailable',
-                                          style: TextStyle(color: Colors.black54)),
-                                    ),
-                                  ),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                imgUrl,
+                                height: 100,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (c, e, s) => Container(
+                                  height: 100,
+                                  color: Colors.black12,
+                                  alignment: Alignment.center,
+                                  child: const Text("Permit unavailable"),
                                 ),
                               ),
                             ),
@@ -188,11 +173,15 @@ class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
                               : Text(
                             (request['status'] == 'accepted') ? 'Accepted' : 'Denied',
                             style: TextStyle(
-                              color: (request['status'] == 'accepted') ? Colors.green : Colors.red,
+                              color: (request['status'] == 'accepted')
+                                  ? Colors.green
+                                  : Colors.red,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           tileColor: Colors.white,
                         );
                       },
@@ -200,53 +189,6 @@ class _TerminalRequestsPageState extends State<TerminalRequestsPage> {
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Full-screen, zoomable image viewer with Hero transition.
-class ImageViewerPage extends StatelessWidget {
-  final String imageUrl;
-  final String heroTag;
-  final String title;
-
-  const ImageViewerPage({
-    super.key,
-    required this.imageUrl,
-    required this.heroTag,
-    this.title = 'Image',
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(title),
-      ),
-      body: Center(
-        child: Hero(
-          tag: heroTag,
-          child: InteractiveViewer(
-            minScale: 0.5,
-            maxScale: 4.0,
-            child: Image.network(
-              imageUrl,
-              fit: BoxFit.contain,
-              loadingBuilder: (c, w, p) {
-                if (p == null) return w;
-                return const SizedBox(
-                  height: 48, width: 48,
-                  child: CircularProgressIndicator(color: Colors.white),
-                );
-              },
-              errorBuilder: (c, e, s) => const Text('Failed to load image', style: TextStyle(color: Colors.white70)),
             ),
           ),
         ),

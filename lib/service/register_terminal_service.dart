@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 class RegisterTerminalService {
-  // Add :8080 if Apache runs on 8080
-  static const String apiUrl = "http://vangoph.com/api/register_terminal.php";
+  static const String apiUrl = "https://vangoph.com/api/register_terminal.php";
 
   static Future<Map<String, dynamic>> registerTerminal({
     required String terminalName,
@@ -16,11 +15,16 @@ class RegisterTerminalService {
     required String middlename,
     required String lastname,
     required String gender,
+    String? birthdate,
+    String? ownerAddress,
+    String? contactNumber,
+    String? email,
+    String? dateOfBusinessPermitRegistration,
   }) async {
     try {
       final request = http.MultipartRequest("POST", Uri.parse(apiUrl));
 
-      request.fields['terminal_name'] = terminalName;
+      request.fields['terminalName'] = terminalName;
       request.fields['address'] = address;
       request.fields['username'] = username;
       request.fields['password'] = password;
@@ -29,13 +33,23 @@ class RegisterTerminalService {
       request.fields['lastname'] = lastname;
       request.fields['gender'] = gender;
 
-      request.files.add(await http.MultipartFile.fromPath(
-        'business_permit',
-        businessPermitImage.path,
-      ));
+      if (birthdate != null) request.fields['birthdate'] = birthdate;
+      if (ownerAddress != null) request.fields['ownerAddress'] = ownerAddress;
+      if (contactNumber != null) request.fields['contactNumber'] = contactNumber;
+      if (email != null) request.fields['email'] = email;
+      if (dateOfBusinessPermitRegistration != null) {
+        request.fields['dateOfBusinessPermitRegistration'] = dateOfBusinessPermitRegistration;
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'businessPermit',
+          await businessPermitImage.readAsBytes(),
+          filename: businessPermitImage.path.split("/").last,
+        ),
+      );
 
       request.headers['Accept'] = 'application/json';
-
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
 
@@ -43,22 +57,7 @@ class RegisterTerminalService {
         return {"status": "error", "message": "Server error: ${response.statusCode}"};
       }
 
-      try {
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        if (decoded is Map<String, dynamic>) {
-          return {
-            "status": decoded['status'] ?? "error",
-            "message": decoded['message'] ?? "Something went wrong",
-          };
-        } else {
-          return {"status": "error", "message": "Unexpected response structure"};
-        }
-      } on FormatException {
-        final preview = response.body.length > 200
-            ? response.body.substring(0, 200)
-            : response.body;
-        return {"status": "error", "message": "Non-JSON response from server: $preview"};
-      }
+      return jsonDecode(response.body);
     } catch (e) {
       return {"status": "error", "message": "Error: $e"};
     }

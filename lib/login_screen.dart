@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:vango2/service/auth_login_service.dart';
 
 import 'Admin/admin_dashboard.dart';
-import 'Manager/manager_dashboard.dart';
+import 'Owner/owner_dashboard.dart';
 import 'Dispatcher/dispatcher_dashboard.dart';
 import 'Driver/driver_dashboard.dart';
 import 'Commuter/commuter_dashboard.dart';
+import 'Manager/manager_dashboard.dart'; // ✅ Add manager dashboard import
 import 'register_commuter_page.dart';
 
 const Color colorEmerald = Color(0xFF1F7895);
@@ -39,6 +40,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (role == 'Admin') {
         Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboard()));
+      } else if (role == 'Owner') {
+        Navigator.push(context, MaterialPageRoute(
+          builder: (_) => OwnerDashboard(
+            terminalId: int.tryParse(result['terminalId']?.toString() ?? '0') ?? 0,
+            terminalName: result['terminalName']?.toString() ?? 'Unknown Terminal',
+            managerUsername: result['username'] ?? '',
+          ),
+        ));
       } else if (role == 'Manager') {
         Navigator.push(context, MaterialPageRoute(
           builder: (_) => ManagerDashboard(

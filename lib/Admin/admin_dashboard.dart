@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:vango2/MainDashboard/view_fares_page.dart';
 import '../login_screen.dart';
-import 'manager_accounts_page.dart';
+import 'owner_accounts_page.dart';
+import 'manager_accounts_page.dart'; // <-- Import ManagerAccountsPage
 import 'terminal_page.dart';
 import 'dispatcher_page.dart';
 import 'driver_page.dart';
@@ -11,7 +12,6 @@ import 'commuter_page.dart';
 import 'report_page.dart';
 import 'terminal_request_page.dart';
 
-// Color palette (reuse from main_dashboard.dart)
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -68,7 +68,8 @@ class AdminDashboard extends StatelessWidget {
                     crossAxisSpacing: 16,
                     mainAxisSpacing: 16,
                     children: [
-                      _buildMenuButton(context, 'Managers', Icons.person, () => const ManagerAccountsPage()),
+                      _buildMenuButton(context, 'Terminal Owners', Icons.person, () => const OwnerAccountsPage()),
+                      _buildMenuButton(context, 'Managers', Icons.manage_accounts, () => const ManagerAccountsPage()), // <-- Added Managers button
                       _buildMenuButton(context, 'Terminals', Icons.location_city, () => const TerminalPage()),
                       _buildMenuButton(context, 'Dispatchers', Icons.group, () => const DispatcherPage()),
                       _buildMenuButton(context, 'Drivers', Icons.directions_car, () => const DriverPage()),

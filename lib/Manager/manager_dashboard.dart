@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import '../login_screen.dart';
 import '../data_screen.dart';
-import 'driver_accounts_page.dart';
-import 'dispatcher_management_page.dart';
-import 'van_management_page.dart';
-import 'cargo_records_page.dart';
-import 'dispatch_records_page.dart';
-import 'cooperative_management_page.dart';
-import 'membership_requests_page.dart';
-import 'manage_fare_page.dart';
+import '../Owner/driver_accounts_page.dart';
+import '../Owner/dispatcher_management_page.dart';
+import '../Owner/van_management_page.dart';
+import '../Owner/cargo_records_page.dart';
+import '../Owner/dispatch_records_page.dart';
+import '../Owner/cooperative_management_page.dart';
+import '../Owner/membership_requests_page.dart';
+import '../Owner/manage_fare_page.dart';
 
-// Color palette (reuse from main_dashboard.dart)
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -97,6 +96,7 @@ class ManagerDashboard extends StatelessWidget {
                         _buildMenuButton(context, 'Cooperative', Icons.business, 'cooperative'),
                         _buildMenuButton(context, 'Membership Requests', Icons.pending, 'membership_requests'),
                         _buildMenuButton(context, 'Manage Fare', Icons.monetization_on, 'manage_fare'),
+                        // No "Manage Managers" button for manager
                       ],
                     ),
                   ),

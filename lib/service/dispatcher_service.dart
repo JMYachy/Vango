@@ -2,19 +2,16 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class DispatcherService {
-  static const String _baseUrl = "https://vangoph.com/api"; // ✅ use https
+  static const String _baseUrl = "https://vangoph.com/api";
 
   /// ✅ Get all dispatchers
   static Future<List<Map<String, dynamic>>> getDispatchers() async {
     final url = Uri.parse("$_baseUrl/get_dispatchers.php");
-    print("➡️ Fetching all dispatchers: $url");
-
-    final response = await http.get(url);
-    print("⬅️ Response ${response.statusCode}: ${response.body}");
+    final response = await http.get(url, headers: {"Accept": "application/json"});
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      if (data["success"] == true && data["dispatchers"] != null) {
+      if (data["success"] == true && data["dispatchers"] is List) {
         return List<Map<String, dynamic>>.from(data["dispatchers"]);
       } else {
         throw Exception(data["message"] ?? "No dispatchers found");
@@ -29,17 +26,15 @@ class DispatcherService {
       int terminalId) async {
     final url =
     Uri.parse("$_baseUrl/get_dispatchers_by_terminal.php?terminalId=$terminalId");
-    print("➡️ Fetching dispatchers by terminal: $url");
-
-    final response = await http.get(url);
-    print("⬅️ Response ${response.statusCode}: ${response.body}");
+    final response =
+    await http.get(url, headers: {"Accept": "application/json"});
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      if (data["success"] == true && data["dispatchers"] != null) {
+      if (data["success"] == true && data["dispatchers"] is List) {
         return List<Map<String, dynamic>>.from(data["dispatchers"]);
       } else {
-        throw Exception(data["message"] ?? "No dispatchers for terminal");
+        throw Exception(data["message"] ?? "No dispatchers for this terminal");
       }
     } else {
       throw Exception("HTTP error: ${response.statusCode}");
@@ -50,10 +45,11 @@ class DispatcherService {
   static Future<Map<String, dynamic>> addDispatcher(
       Map<String, dynamic> dispatcherData) async {
     final url = Uri.parse("$_baseUrl/add_dispatcher.php");
-    print("➡️ Adding dispatcher: $dispatcherData");
-
-    final response = await http.post(url, body: dispatcherData);
-    print("⬅️ Response ${response.statusCode}: ${response.body}");
+    final response = await http.post(
+      url,
+      body: dispatcherData,
+      headers: {"Accept": "application/json"},
+    );
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
@@ -71,17 +67,14 @@ class DispatcherService {
     required String status,
   }) async {
     final url = Uri.parse("$_baseUrl/update_dispatcher_status.php");
-    print("➡️ Updating dispatcher $dispatcherId to $status");
-
     final response = await http.post(
       url,
       body: {
         "dispatcherId": dispatcherId.toString(),
         "status": status,
       },
+      headers: {"Accept": "application/json"},
     );
-
-    print("⬅️ Response ${response.statusCode}: ${response.body}");
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
@@ -90,6 +83,24 @@ class DispatcherService {
         "success": false,
         "message": "HTTP error: ${response.statusCode}",
       };
+    }
+  }
+
+  /// ✅ Get terminals (for dropdown filter)
+  static Future<List<Map<String, dynamic>>> getTerminals() async {
+    final url = Uri.parse("$_baseUrl/get_terminals.php");
+    final response =
+    await http.get(url, headers: {"Accept": "application/json"});
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data["success"] == true && data["terminals"] is List) {
+        return List<Map<String, dynamic>>.from(data["terminals"]);
+      } else {
+        throw Exception(data["message"] ?? "No terminals found");
+      }
+    } else {
+      throw Exception("HTTP error: ${response.statusCode}");
     }
   }
 }
