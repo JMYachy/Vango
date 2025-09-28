@@ -31,51 +31,13 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
       setState(() => _drivers = list);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Error fetching drivers: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error fetching drivers: $e')),
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
-
-  bool _isImagePath(String? s) {
-    if (s == null) return false;
-    final p = s.toLowerCase();
-    return p.contains('uploads/') ||
-        p.endsWith('.jpg') ||
-        p.endsWith('.jpeg') ||
-        p.endsWith('.png') ||
-        p.endsWith('.webp') ||
-        p.endsWith('.gif');
-  }
-
-  Widget _thumb(String? path) {
-    if (_isImagePath(path)) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Image.network(
-          DriverService.fileUrl(path),
-          width: 70,
-          height: 70,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _thumbFallback(),
-        ),
-      );
-    }
-    return _thumbFallback();
-  }
-
-  Widget _thumbFallback() => Container(
-    width: 70,
-    height: 70,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Colors.grey[200],
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: Colors.black12),
-    ),
-    child: const Icon(Icons.image, color: Colors.grey),
-  );
 
   Future<void> _toggleStatus(Map<String, dynamic> driver, bool value) async {
     final idx = _drivers.indexOf(driver);
@@ -94,7 +56,8 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
       if (!mounted) return;
       setState(() => _drivers[idx]['status'] = prev);
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update status: $e')));
+        SnackBar(content: Text('Failed to update status: $e')),
+      );
     }
   }
 
@@ -104,8 +67,9 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              colors: [colorEmerald, colorBlue, colorLightBlue]),
+            begin: Alignment.topCenter,
+            colors: [colorEmerald, colorBlue, colorLightBlue],
+          ),
         ),
         child: SafeArea(
           child: Padding(
@@ -114,11 +78,14 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(bottom: 16),
-                  child: Text('Driver Accounts',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 28)),
+                  child: Text(
+                    'Driver Accounts',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 28,
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: Container(
@@ -128,119 +95,102 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [
                         BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, 4)),
+                          color: Colors.black12,
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: _loading
                         ? const Center(child: CircularProgressIndicator())
                         : _drivers.isEmpty
                         ? const Center(
-                        child: Text('No drivers found.',
-                            style: TextStyle(color: colorBlue)))
+                      child: Text(
+                        'No drivers found.',
+                        style: TextStyle(color: colorBlue),
+                      ),
+                    )
                         : RefreshIndicator(
                       onRefresh: _fetchDrivers,
                       child: ListView.builder(
                         itemCount: _drivers.length,
                         itemBuilder: (context, i) {
                           final d = _drivers[i];
-                          final first =
-                          (d['firstname'] ?? '').toString();
-                          final last =
-                          (d['lastname'] ?? '').toString();
-                          final username =
-                          (d['username'] ?? '').toString();
-                          final role =
-                          (d['role'] ?? 'Driver').toString();
-                          final plate =
-                          (d['plateNum'] ?? d['van'] ?? '')
-                              .toString();
+                          final name =
+                              '${d['firstname'] ?? ''} ${d['lastname'] ?? ''}';
+                          final uname = (d['username'] ?? '').toString();
+                          final gender = (d['gender'] ?? '').toString();
+                          final bdate = (d['birthdate'] ?? '').toString();
+                          final addr = (d['address'] ?? '').toString();
+                          final contact =
+                          (d['contactNumber'] ?? '').toString();
+                          final email =
+                          (d['email'] ?? '').toString();
+                          final van =
+                          (d['van'] ?? '').toString();
                           final coop =
                           (d['cooperative'] ?? '').toString();
                           final status =
-                          (d['status'] ?? 'Active').toString();
+                          (d['status'] ?? 'Inactive').toString();
                           final active =
                               status.toLowerCase() == 'active';
 
-                          final licensePath =
-                          (d['licenseNumber'] ?? '').toString();
-                          final memberPath =
-                          (d['membershipIDNumber'] ?? '')
-                              .toString();
-
                           return Card(
-                            margin: const EdgeInsets.symmetric(
-                                vertical: 6),
+                            margin: const EdgeInsets.symmetric(vertical: 6),
                             shape: RoundedRectangleBorder(
-                                borderRadius:
-                                BorderRadius.circular(12)),
+                                borderRadius: BorderRadius.circular(12)),
                             elevation: 2,
                             child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Header row (name + switch)
+                                  // Name + Status
                                   Row(
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          '$first $last',
+                                          name,
                                           style: const TextStyle(
-                                              fontWeight:
-                                              FontWeight.bold,
-                                              fontSize: 16),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
                                         ),
                                       ),
                                       Row(
-                                        mainAxisSize:
-                                        MainAxisSize.min,
                                         children: [
                                           Text(
-                                            active
-                                                ? 'Active'
-                                                : 'Inactive',
+                                            active ? 'Active' : 'Inactive',
                                             style: TextStyle(
-                                                fontSize: 12,
-                                                color: active
-                                                    ? Colors.green
-                                                    : Colors.red,
-                                                fontWeight:
-                                                FontWeight.w600),
+                                              fontSize: 12,
+                                              color: active
+                                                  ? Colors.green
+                                                  : Colors.red,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                           const SizedBox(width: 6),
                                           Switch(
                                             value: active,
                                             activeColor: colorBlue,
                                             onChanged: (val) =>
-                                                _toggleStatus(
-                                                    d, val),
+                                                _toggleStatus(d, val),
                                           ),
                                         ],
-                                      ),
+                                      )
                                     ],
                                   ),
-
                                   const SizedBox(height: 8),
-
-                                  // Images side by side
-                                  Row(
-                                    children: [
-                                      _thumb(licensePath),
-                                      const SizedBox(width: 8),
-                                      _thumb(memberPath),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 8),
-
-                                  // Info lines
-                                  Text('Username: $username'),
-                                  Text('Role: $role'),
-                                  if (plate.isNotEmpty)
-                                    Text('Van: $plate'),
+                                  Text('Username: $uname'),
+                                  if (gender.isNotEmpty) Text('Gender: $gender'),
+                                  if (bdate.isNotEmpty)
+                                    Text('Birthdate: $bdate'),
+                                  if (addr.isNotEmpty) Text('Address: $addr'),
+                                  if (contact.isNotEmpty)
+                                    Text('Contact: $contact'),
+                                  if (email.isNotEmpty)
+                                    Text('Email: $email'),
+                                  if (van.isNotEmpty) Text('Van: $van'),
                                   if (coop.isNotEmpty)
                                     Text('Cooperative: $coop'),
                                   Text('Status: $status'),
@@ -265,7 +215,8 @@ class _DriverAccountsPageState extends State<DriverAccountsPage> {
           await Navigator.push(
             context,
             MaterialPageRoute(
-                builder: (_) => AddDriverPage(terminalId: widget.terminalId)),
+              builder: (_) => AddDriverPage(terminalId: widget.terminalId),
+            ),
           );
           if (mounted) _fetchDrivers();
         },

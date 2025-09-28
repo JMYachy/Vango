@@ -77,4 +77,9 @@ class CooperativeService {
 
     throw Exception(data["message"] ?? "Failed to load cooperatives");
   }
+
+  /// ✅ Alias so UI can call `fetchCooperatives()` too
+  static Future<List<Map<String, dynamic>>> fetchCooperatives() async {
+    return getCooperatives();
+  }
 }

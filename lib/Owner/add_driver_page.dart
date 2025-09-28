@@ -19,11 +19,19 @@ class AddDriverPage extends StatefulWidget {
 
 class _AddDriverPageState extends State<AddDriverPage> {
   final _formKey = GlobalKey<FormState>();
+
+  // Controllers
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _firstname = TextEditingController();
   final _middlename = TextEditingController();
   final _lastname = TextEditingController();
+  final _birthdate = TextEditingController();
+  final _address = TextEditingController();
+  final _contactNumber = TextEditingController();
+  final _email = TextEditingController();
+
+  String? _gender;
 
   File? _licenseImage;
   File? _membershipIdImage;
@@ -109,6 +117,7 @@ class _AddDriverPageState extends State<AddDriverPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_gender == null) return _snack('Please select gender');
     if (_vans.isEmpty) return _snack('No vans available for this terminal');
     if (_selectedVanId == null) return _snack('Please select a van');
     if (_selectedCoopId == null) return _snack('Please select a cooperative');
@@ -124,6 +133,11 @@ class _AddDriverPageState extends State<AddDriverPage> {
           'firstname': _firstname.text.trim(),
           'middlename': _middlename.text.trim(),
           'lastname': _lastname.text.trim(),
+          'gender': _gender!,
+          'birthdate': _birthdate.text.trim(),
+          'address': _address.text.trim(),
+          'contactNumber': _contactNumber.text.trim(),
+          'email': _email.text.trim(),
           'vanId': _selectedVanId!.toString(),
           'cooperativeId': _selectedCoopId!.toString(),
           'terminalId': widget.terminalId.toString(),
@@ -202,6 +216,43 @@ class _AddDriverPageState extends State<AddDriverPage> {
                         controller: _lastname,
                         decoration: const InputDecoration(labelText: 'Last Name'),
                         validator: (v) => (v == null || v.isEmpty) ? 'Please enter a last name' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Gender
+                      const Text('Gender', style: TextStyle(fontWeight: FontWeight.bold)),
+                      RadioListTile<String>(
+                        title: const Text('Male'),
+                        value: 'Male',
+                        groupValue: _gender,
+                        onChanged: (v) => setState(() => _gender = v),
+                      ),
+                      RadioListTile<String>(
+                        title: const Text('Female'),
+                        value: 'Female',
+                        groupValue: _gender,
+                        onChanged: (v) => setState(() => _gender = v),
+                      ),
+                      const SizedBox(height: 16),
+
+                      TextFormField(
+                        controller: _birthdate,
+                        decoration: const InputDecoration(labelText: 'Birthdate (YYYY-MM-DD)'),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _address,
+                        decoration: const InputDecoration(labelText: 'Address'),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _contactNumber,
+                        decoration: const InputDecoration(labelText: 'Contact Number'),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _email,
+                        decoration: const InputDecoration(labelText: 'Email'),
                       ),
                       const SizedBox(height: 16),
 

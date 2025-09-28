@@ -149,6 +149,42 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
     );
   }
 
+  Widget _buildGenderSelection() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text("Gender", style: TextStyle(fontSize: 16)),
+          Row(
+            children: [
+              Expanded(
+                child: RadioListTile<String>(
+                  title: const Text("Male"),
+                  value: "Male",
+                  groupValue: _selectedGender,
+                  onChanged: (value) {
+                    setState(() => _selectedGender = value);
+                  },
+                ),
+              ),
+              Expanded(
+                child: RadioListTile<String>(
+                  title: const Text("Female"),
+                  value: "Female",
+                  groupValue: _selectedGender,
+                  onChanged: (value) {
+                    setState(() => _selectedGender = value);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -231,6 +267,7 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
                               decoration: const InputDecoration(labelText: 'Last Name'),
                               validator: (value) => value!.isEmpty ? 'Enter last name' : null,
                             ),
+                            _buildGenderSelection(),
                             TextFormField(
                               controller: _birthdateController,
                               readOnly: true,

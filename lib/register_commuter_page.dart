@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vango2/service/commuter_registration_service.dart';
 
-// Color palette
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -16,7 +15,16 @@ class RegisterCommuterPage extends StatefulWidget {
 class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
   final _formKey = GlobalKey<FormState>();
 
-  String? _username, _password, _firstname, _middlename, _lastname, _gender;
+  String? _username,
+      _password,
+      _firstname,
+      _middlename,
+      _lastname,
+      _gender,
+      _birthdate,
+      _address,
+      _contactNumber,
+      _email;
 
   Future<void> _registerCommuter() async {
     if (_formKey.currentState!.validate()) {
@@ -29,13 +37,19 @@ class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
         middlename: _middlename,
         lastname: _lastname!,
         gender: _gender!,
+        birthdate: _birthdate,
+        address: _address,
+        contactNumber: _contactNumber,
+        email: _email,
       );
 
       if (success) {
+        if (!mounted) return;
         Navigator.pop(context);
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Registration failed')),
+          const SnackBar(content: Text('❌ Registration failed')),
         );
       }
     }
@@ -48,11 +62,7 @@ class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            colors: [
-              colorEmerald,
-              colorBlue,
-              colorLightBlue,
-            ],
+            colors: [colorEmerald, colorBlue, colorLightBlue],
           ),
         ),
         child: Center(
@@ -63,111 +73,84 @@ class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Image.asset(
-                    'assets/images/VanGo.png',
-                    height: 300,
-                  ),
+                  Image.asset("assets/images/VanGo.png", height: 200),
                   const SizedBox(height: 24),
                   TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'Username',
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: colorBlue),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.8),
-                    ),
-                    validator: (value) => value!.isEmpty ? 'Username is required' : null,
-                    onSaved: (value) => _username = value,
+                    decoration: _input("Username"),
+                    validator: (v) =>
+                    v!.isEmpty ? 'Username is required' : null,
+                    onSaved: (v) => _username = v,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: colorBlue),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.8),
-                    ),
+                    decoration: _input("Password"),
                     obscureText: true,
-                    validator: (value) => value!.isEmpty ? 'Password is required' : null,
-                    onSaved: (value) => _password = value,
+                    validator: (v) =>
+                    v!.isEmpty ? 'Password is required' : null,
+                    onSaved: (v) => _password = v,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'First Name',
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: colorBlue),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.8),
-                    ),
-                    validator: (value) => value!.isEmpty ? 'First name is required' : null,
-                    onSaved: (value) => _firstname = value,
+                    decoration: _input("First Name"),
+                    validator: (v) =>
+                    v!.isEmpty ? 'First name is required' : null,
+                    onSaved: (v) => _firstname = v,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'Middle Name',
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: colorBlue),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.8),
-                    ),
-                    onSaved: (value) => _middlename = value,
+                    decoration: _input("Middle Name"),
+                    onSaved: (v) => _middlename = v,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
-                    decoration: InputDecoration(
-                      labelText: 'Last Name',
-                      border: OutlineInputBorder(
-                        borderSide: const BorderSide(color: colorBlue),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.8),
-                    ),
-                    validator: (value) => value!.isEmpty ? 'Last name is required' : null,
-                    onSaved: (value) => _lastname = value,
+                    decoration: _input("Last Name"),
+                    validator: (v) =>
+                    v!.isEmpty ? 'Last name is required' : null,
+                    onSaved: (v) => _lastname = v,
                   ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      const Text('Gender:'),
+                      const Text("Gender:"),
                       Expanded(
                         child: RadioListTile<String>(
-                          title: const Text('Male'),
-                          value: 'Male',
+                          title: const Text("Male"),
+                          value: "Male",
                           groupValue: _gender,
-                          onChanged: (value) {
-                            setState(() {
-                              _gender = value;
-                            });
-                          },
+                          onChanged: (v) => setState(() => _gender = v),
                         ),
                       ),
                       Expanded(
                         child: RadioListTile<String>(
-                          title: const Text('Female'),
-                          value: 'Female',
+                          title: const Text("Female"),
+                          value: "Female",
                           groupValue: _gender,
-                          onChanged: (value) {
-                            setState(() {
-                              _gender = value;
-                            });
-                          },
+                          onChanged: (v) => setState(() => _gender = v),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
+                  TextFormField(
+                    decoration: _input("Birthdate (YYYY-MM-DD)"),
+                    onSaved: (v) => _birthdate = v,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    decoration: _input("Address"),
+                    onSaved: (v) => _address = v,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    decoration: _input("Contact Number"),
+                    onSaved: (v) => _contactNumber = v,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    decoration: _input("Email"),
+                    onSaved: (v) => _email = v,
+                  ),
+                  const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -175,15 +158,12 @@ class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: colorBlue,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        textStyle: const TextStyle(fontSize: 18),
                       ),
-                      child: const Text('Register'),
+                      child: const Text("Register",
+                          style: TextStyle(fontSize: 18)),
                     ),
-                  ),
+                  )
                 ],
               ),
             ),
@@ -192,4 +172,14 @@ class _RegisterCommuterPageState extends State<RegisterCommuterPage> {
       ),
     );
   }
+
+  InputDecoration _input(String label) => InputDecoration(
+    labelText: label,
+    border: OutlineInputBorder(
+      borderSide: const BorderSide(color: colorBlue),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    filled: true,
+    fillColor: Colors.white.withOpacity(0.9),
+  );
 }
