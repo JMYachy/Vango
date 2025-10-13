@@ -2,14 +2,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class TerminalRequestsService {
-
   final String baseUrl;
+
   TerminalRequestsService({this.baseUrl = "https://vangoph.com/api"});
 
-  /// Fetch all pending terminal requests
-  Future<List<Map<String, dynamic>>> getPendingRequests() async {
-    final url = Uri.parse('$baseUrl/get_terminal_requests.php');
-    print("➡️ Fetching terminal requests from $url");
+  /// Fetch terminal requests filtered by status: "pending", "accepted", "denied"
+  Future<List<Map<String, dynamic>>> getRequestsByStatus(String status) async {
+    final url = Uri.parse('$baseUrl/get_terminal_requests.php?status=$status');
+    print("➡️ Fetching terminal requests ($status) from $url");
 
     final resp = await http.get(
       url,
@@ -31,10 +31,30 @@ class TerminalRequestsService {
     }
   }
 
-  /// Approve or reject a request
-  Future<void> handleRequest(int id, bool isAccepted) async {
+  /// Approve or reject a terminal request
+  ///
+  /// [id] - The terminal request ID
+  /// [isAccepted] - true to accept, false to reject
+  /// [reason] - Optional reason for rejection (required if isAccepted == false)
+  /// [rejectedBy] - Optional username or admin name who rejected
+  Future<void> handleRequest(
+      int id,
+      bool isAccepted, {
+        String? reason,
+        String? rejectedBy,
+      }) async {
     final url = Uri.parse('$baseUrl/handle_terminal_requests.php');
     print("➡️ Sending handleRequest($id, $isAccepted) to $url");
+
+    final body = {
+      'id': id,
+      'isAccepted': isAccepted,
+    };
+
+    if (!isAccepted) {
+      if (reason != null && reason.isNotEmpty) body['reason'] = reason;
+      if (rejectedBy != null && rejectedBy.isNotEmpty) body['rejectedBy'] = rejectedBy;
+    }
 
     final resp = await http.post(
       url,
@@ -42,10 +62,7 @@ class TerminalRequestsService {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: jsonEncode({
-        'id': id,
-        'isAccepted': isAccepted,
-      }),
+      body: jsonEncode(body),
     );
 
     print("⬅️ Response ${resp.statusCode}: ${resp.body}");
@@ -58,5 +75,7 @@ class TerminalRequestsService {
     if (data['success'] != true) {
       throw Exception(data['message'] ?? 'Failed to update request');
     }
+
+    print("✅ Request handled successfully: $data");
   }
 }

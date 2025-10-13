@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart'; // ✅ for date formatting
 import 'package:vango2/service/driver_service.dart';
 import 'package:vango2/service/cooperative_service.dart';
 import 'package:vango2/service/van_service.dart';
@@ -113,6 +114,34 @@ class _AddDriverPageState extends State<AddDriverPage> {
         ),
       ]),
     );
+  }
+
+  /// ✅ Opens a calendar for selecting birthdate
+  Future<void> _selectBirthdate() async {
+    final now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 25), // Default 25 years old
+      firstDate: DateTime(1900),
+      lastDate: DateTime(now.year - 10), // Minimum age 10
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: colorBlue,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      final formatted = DateFormat('yyyy-MM-dd').format(picked);
+      setState(() => _birthdate.text = formatted);
+    }
   }
 
   Future<void> _submit() async {
@@ -235,25 +264,25 @@ class _AddDriverPageState extends State<AddDriverPage> {
                       ),
                       const SizedBox(height: 16),
 
+                      // ✅ Birthdate calendar
                       TextFormField(
                         controller: _birthdate,
-                        decoration: const InputDecoration(labelText: 'Birthdate (YYYY-MM-DD)'),
+                        readOnly: true,
+                        onTap: _selectBirthdate,
+                        decoration: const InputDecoration(
+                          labelText: 'Birthdate',
+                          hintText: 'Select birthdate',
+                          suffixIcon: Icon(Icons.calendar_today, color: colorBlue),
+                        ),
+                        validator: (v) => v!.isEmpty ? 'Please select a birthdate' : null,
                       ),
+
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _address,
-                        decoration: const InputDecoration(labelText: 'Address'),
-                      ),
+                      TextFormField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _contactNumber,
-                        decoration: const InputDecoration(labelText: 'Contact Number'),
-                      ),
+                      TextFormField(controller: _contactNumber, decoration: const InputDecoration(labelText: 'Contact Number')),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _email,
-                        decoration: const InputDecoration(labelText: 'Email'),
-                      ),
+                      TextFormField(controller: _email, decoration: const InputDecoration(labelText: 'Email')),
                       const SizedBox(height: 16),
 
                       _photoField('License (Photo)', _licenseImage, () => _pickImage((f) => setState(() => _licenseImage = f))),

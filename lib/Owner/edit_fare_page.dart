@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vango2/service/fare_service.dart' show FareService;
 
-// Color palette (reuse from main_dashboard.dart)
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -29,12 +28,9 @@ class _EditFarePageState extends State<EditFarePage> {
   @override
   void initState() {
     super.initState();
-    destinationController =
-        TextEditingController(text: widget.fare['destination']);
-    categoryController =
-        TextEditingController(text: widget.fare['category']);
-    fareController =
-        TextEditingController(text: widget.fare['fare'].toString());
+    destinationController = TextEditingController(text: widget.fare['destination']);
+    categoryController = TextEditingController(text: widget.fare['category']);
+    fareController = TextEditingController(text: widget.fare['fare'].toString());
   }
 
   Future<void> _saveFare() async {
@@ -42,7 +38,7 @@ class _EditFarePageState extends State<EditFarePage> {
 
     try {
       await FareService.updateFare(
-        id: widget.fare['id'], // Pass as int, not String
+        id: widget.fare['id'],
         destination: destinationController.text.trim(),
         category: categoryController.text.trim(),
         fare: double.tryParse(fareController.text.trim()) ?? 0,
@@ -74,17 +70,12 @@ class _EditFarePageState extends State<EditFarePage> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            colors: [
-              colorEmerald,
-              colorBlue,
-              colorLightBlue,
-            ],
+            colors: [colorEmerald, colorBlue, colorLightBlue],
           ),
         ),
         child: SafeArea(
           child: Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Column(
               children: [
                 const Padding(
@@ -105,13 +96,7 @@ class _EditFarePageState extends State<EditFarePage> {
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.95),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
+                        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4))],
                       ),
                       child: SingleChildScrollView(
                         child: Column(
@@ -119,21 +104,18 @@ class _EditFarePageState extends State<EditFarePage> {
                           children: [
                             TextField(
                               controller: destinationController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Destination'),
+                              decoration: const InputDecoration(labelText: 'Destination'),
                             ),
                             const SizedBox(height: 12),
                             TextField(
                               controller: categoryController,
-                              decoration:
-                              const InputDecoration(labelText: 'Category'),
+                              decoration: const InputDecoration(labelText: 'Category'),
                             ),
                             const SizedBox(height: 12),
                             TextField(
                               controller: fareController,
                               keyboardType: TextInputType.number,
-                              decoration:
-                              const InputDecoration(labelText: 'Fare'),
+                              decoration: const InputDecoration(labelText: 'Fare'),
                             ),
                             const SizedBox(height: 24),
                             SizedBox(
@@ -142,22 +124,17 @@ class _EditFarePageState extends State<EditFarePage> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: colorBlue,
                                   foregroundColor: Colors.white,
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
                                 onPressed: isLoading ? null : _saveFare,
                                 child: isLoading
-                                    ? const CircularProgressIndicator(
-                                  color: Colors.white,
-                                )
+                                    ? const CircularProgressIndicator(color: Colors.white)
                                     : const Text(
                                   'Save',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                 ),
                               ),
                             ),

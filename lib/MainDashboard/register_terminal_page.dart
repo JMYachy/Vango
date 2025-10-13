@@ -67,6 +67,32 @@ class _RegisterTerminalPageState extends State<RegisterTerminalPage> {
         );
         return;
       }
+
+      if (_birthdateController.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a birthdate.')),
+        );
+        return;
+      }
+
+      // ✅ AGE VALIDATION: must be at least 18
+      final birthDate = DateTime.tryParse(_birthdateController.text);
+      if (birthDate != null) {
+        final now = DateTime.now();
+        int age = now.year - birthDate.year;
+        if (now.month < birthDate.month ||
+            (now.month == birthDate.month && now.day < birthDate.day)) {
+          age--;
+        }
+
+        if (age < 18) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('You must be at least 18 years old.')),
+          );
+          return;
+        }
+      }
+
       if (_businessPermitImage == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please capture the business permit image.')),

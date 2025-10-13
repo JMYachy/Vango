@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 class VanService {
-  static const String baseUrl = "http://vangoph.com/api"; // add :8080 if needed
+  // ✅ Use HTTPS to avoid 301 redirect
+  static const String baseUrl = "https://vangoph.com/api";
 
   /// Convert relative file paths like "uploads/xxx.jpg" to a full URL.
   static String fileUrl(String? path) {
@@ -44,12 +45,13 @@ class VanService {
     );
   }
 
-  /// Fetch cooperatives -> always list of maps {cooperativeId, name, address, status}
+  /// Fetch cooperatives
   static Future<List<Map<String, dynamic>>> fetchCooperatives() async {
     final res = await http.get(
       Uri.parse("$baseUrl/get_cooperatives.php"),
       headers: const {'Accept': 'application/json'},
     );
+
     if (res.statusCode != 200) {
       throw Exception("Failed to fetch cooperatives: ${res.statusCode}");
     }
@@ -63,7 +65,9 @@ class VanService {
 
     if (body is! Map || body["success"] != true || body["cooperatives"] is! List) {
       throw Exception(
-        body is Map ? (body["message"] ?? "Invalid cooperatives response") : "Invalid cooperatives response",
+        body is Map
+            ? (body["message"] ?? "Invalid cooperatives response")
+            : "Invalid cooperatives response",
       );
     }
 
@@ -84,30 +88,26 @@ class VanService {
     }).toList();
   }
 
-  /// Pick a sensible image content-type from a file path.
   static MediaType _contentTypeForPath(String path) {
     final lower = path.toLowerCase();
     if (lower.endsWith('.png')) return MediaType('image', 'png');
     if (lower.endsWith('.webp')) return MediaType('image', 'webp');
     if (lower.endsWith('.gif')) return MediaType('image', 'gif');
-    // default
     return MediaType('image', 'jpeg');
   }
 
-  /// Add van + images using multipart/form-data.
-  /// Returns the full server JSON so UI can show the message.
+  /// ✅ FIXED: Add van using HTTPS and correct JSON handling
   static Future<Map<String, dynamic>> addVanWithFiles({
     required Map<String, String> fields,
     required Map<String, File> files,
   }) async {
     final uri = Uri.parse("$baseUrl/add_van.php");
+
     final req = http.MultipartRequest('POST', uri)
       ..headers['Accept'] = 'application/json';
 
-    // text fields
     req.fields.addAll(fields);
 
-    // image files
     for (final e in files.entries) {
       final file = e.value;
       final filename = file.path.split(Platform.pathSeparator).last;
@@ -121,7 +121,13 @@ class VanService {
       );
     }
 
+    // ✅ Handle redirects & HTTPS properly
     final resp = await req.send();
+
+    if (resp.isRedirect || resp.statusCode == 301 || resp.statusCode == 302) {
+      throw Exception("Server redirected (HTTP ${resp.statusCode}) — check URL or HTTPS setup.");
+    }
+
     final body = await resp.stream.bytesToString();
 
     if (resp.statusCode != 200) {
@@ -135,9 +141,6 @@ class VanService {
     }
   }
 
-  /// Toggle van status
-  /// Backend: api/set_van_status.php
-  /// Sends: { vanId: 123, active: true/false }
   static Future<bool> setVanStatus({
     required int vanId,
     required bool active,

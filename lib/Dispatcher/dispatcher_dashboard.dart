@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vango2/service/dispatcher_terminal_service.dart' show DispatcherTerminalService;
+import 'package:vango2/service/dispatcher_terminal_service.dart'
+    show DispatcherTerminalService;
 import 'manage_dispatch_page.dart';
 import 'view_cargo_record_page.dart';
 import 'view_dispatch_record_page.dart';
@@ -30,20 +31,43 @@ class DispatcherDashboard extends StatelessWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: FutureBuilder<Map<String, dynamic>>(
-              future: DispatcherTerminalService.getTerminalDetails(username), // ✅ call API
+              future: DispatcherTerminalService.getTerminalDetails(username),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (!snapshot.hasData || snapshot.data == null || snapshot.data!['success'] != true) {
-                  return const Center(child: Text('Error: Terminal details not found.'));
+
+                // ✅ Handle missing data safely
+                if (!snapshot.hasData ||
+                    snapshot.data == null ||
+                    snapshot.data!['success'] != true) {
+                  return const Center(
+                    child: Text(
+                      'Error: Terminal details not found.',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  );
                 }
 
-                final terminal = snapshot.data!['terminal'];
-                final terminalName = terminal['terminalName'] as String;
-                final terminalId = int.parse(terminal['terminalId'].toString());
+                final data = snapshot.data!;
+                // your API returns "terminal"
+                final terminal = data['terminal'] ?? data;
+                // your API might not return "dispatcher"
+                final dispatcher = data['dispatcher'];
+
+                // ✅ Safe parsing for both current & future API versions
+                final terminalName =
+                    terminal['terminalName']?.toString() ?? 'Unknown Terminal';
+                final terminalId =
+                    int.tryParse(terminal['terminalId'].toString()) ?? 0;
+                final dispatcherId = dispatcher != null
+                    ? int.tryParse(dispatcher['dispatcherId'].toString()) ?? 0
+                    : (data['dispatcherId'] != null
+                    ? int.tryParse(data['dispatcherId'].toString()) ?? 0
+                    : 0);
 
                 return Column(
                   children: [
@@ -65,7 +89,7 @@ class DispatcherDashboard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.95),
                           borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
+                          boxShadow: const [
                             BoxShadow(
                               color: Colors.black12,
                               blurRadius: 8,
@@ -89,6 +113,7 @@ class DispatcherDashboard extends StatelessWidget {
                                     builder: (context) => ManageDispatchPage(
                                       terminalName: terminalName,
                                       terminalId: terminalId,
+                                      dispatcherId: dispatcherId, // ✅ safe default = 0
                                     ),
                                   ),
                                 );
@@ -118,10 +143,11 @@ class DispatcherDashboard extends StatelessWidget {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => ViewDispatchRecordPage(
-                                      terminalName: terminalName,
-                                      terminalId: terminalId,
-                                    ),
+                                    builder: (context) =>
+                                        ViewDispatchRecordPage(
+                                          terminalName: terminalName,
+                                          terminalId: terminalId,
+                                        ),
                                   ),
                                 );
                               },
@@ -140,8 +166,8 @@ class DispatcherDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuButton(
-      BuildContext context, String title, IconData icon, VoidCallback onPressed) {
+  Widget _buildMenuButton(BuildContext context, String title, IconData icon,
+      VoidCallback onPressed) {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(

@@ -263,7 +263,7 @@ class _AddVanPageState extends State<AddVanPage> {
                           TextFormField(
                             controller: _quantityController,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Quantity'),
+                            decoration: const InputDecoration(labelText: 'Passenger Count'),
                             validator: (v) => (v == null || v.trim().isEmpty)
                                 ? 'Quantity is required'
                                 : null,

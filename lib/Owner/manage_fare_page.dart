@@ -33,7 +33,6 @@ class _ManageFarePageState extends State<ManageFarePage> {
   Future<void> _fetchFares() async {
     setState(() => _loading = true);
     try {
-      // ✅ ask server to filter by terminalId
       final fares = await FareService.getFares(terminalId: widget.terminalId);
       setState(() => _fares = fares);
     } catch (e) {
@@ -97,7 +96,7 @@ class _ManageFarePageState extends State<ManageFarePage> {
 
                     try {
                       final ok = await FareService.addFare(
-                        terminalId: widget.terminalId, // ✅ required
+                        terminalId: widget.terminalId,
                         destination: destination,
                         category: selectedCategory!,
                         fare: parsedFare,

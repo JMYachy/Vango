@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vango2/service/dispatcher_service.dart' show DispatcherService;
+import 'add_dispatcher_page.dart'; // Import AddDispatcherPage
 
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
@@ -79,6 +80,18 @@ class _DispatcherManagementPageState extends State<DispatcherManagementPage> {
     }
   }
 
+  Future<void> _navigateToAddDispatcher() async {
+    final added = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddDispatcherPage(terminalId: widget.terminalId),
+      ),
+    );
+    if (added == true) {
+      _fetchDispatchers();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,6 +119,17 @@ class _DispatcherManagementPageState extends State<DispatcherManagementPage> {
                     ),
                   ),
                 ),
+                ElevatedButton.icon(
+                  onPressed: _navigateToAddDispatcher,
+                  icon: const Icon(Icons.person_add, color: Colors.white),
+                  label: const Text('Add Dispatcher', style: TextStyle(color: Colors.white)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colorBlue,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(16),

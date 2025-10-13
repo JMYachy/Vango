@@ -2,19 +2,28 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class FareService {
-  /// If Apache runs on 8080, change to: 'http://10.0.2.2:8080/api'
-  static const String _baseUrl = "http://vangoph.com/api";
+  // 🔒 Use HTTPS to avoid 301 redirect from http -> https
+  static const String _baseUrl = "https://vangoph.com/api";
 
   // ---- helpers ----
   static Uri _u(String path, [Map<String, String>? qp]) {
-    final root = _baseUrl.endsWith('/') ? _baseUrl.substring(0, _baseUrl.length - 1) : _baseUrl;
+    final root = _baseUrl.endsWith('/')
+        ? _baseUrl.substring(0, _baseUrl.length - 1)
+        : _baseUrl;
     final uri = Uri.parse('$root/$path');
     return (qp == null || qp.isEmpty) ? uri : uri.replace(queryParameters: qp);
   }
 
   static Map<String, dynamic> _parse(http.Response resp) {
-    if (resp.statusCode != 200) {
-      throw Exception("HTTP error: ${resp.statusCode}");
+    // Accept any 2xx success code
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      final loc = resp.headers['location'];
+      final preview = resp.body.length > 200 ? resp.body.substring(0, 200) : resp.body;
+      throw Exception(
+          "HTTP error: ${resp.statusCode}"
+              "${loc != null ? ' (Location: $loc)' : ''}"
+              "${preview.isNotEmpty ? ' | Body: $preview' : ''}"
+      );
     }
     try {
       return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
@@ -25,11 +34,13 @@ class FareService {
   }
 
   static List<Map<String, dynamic>> _extractList(Map<String, dynamic> json) {
-    // Support your PHP shape { success:true, data:[...] } and legacy { fares:[...] }
+    // Support { success:true, data:[...] } and legacy { fares:[...] }
     final raw = json['data'] ?? json['fares'];
     if (raw == null) return <Map<String, dynamic>>[];
     if (raw is! List) throw Exception('Unexpected list shape from server.');
-    return raw.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e as Map)).toList();
+    return raw
+        .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
   }
 
   // ---- API methods ----
@@ -55,7 +66,7 @@ class FareService {
     return _extractList(json);
   }
 
-  /// Add a new fare (adjust your backend accordingly).
+  /// Add a new fare.
   static Future<bool> addFare({
     required int terminalId,
     required String destination,
@@ -64,7 +75,10 @@ class FareService {
   }) async {
     final resp = await http.post(
       _u('add_fare.php'),
-      headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
       body: jsonEncode({
         'terminalId': terminalId,
         'destination': destination,
@@ -76,7 +90,7 @@ class FareService {
     return json['success'] == true;
   }
 
-  /// Update fare (some backends call id "fareId", so send both).
+  /// Update fare.
   static Future<bool> updateFare({
     required int id,
     required String destination,
@@ -85,10 +99,13 @@ class FareService {
   }) async {
     final resp = await http.post(
       _u('edit_fare.php'),
-      headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
       body: jsonEncode({
         'id': id,
-        'fareId': id,
+        'fareId': id, // some backends use 'fareId'
         'destination': destination,
         'category': category,
         'fare': fare,
@@ -102,7 +119,10 @@ class FareService {
   static Future<bool> deleteFare(int id) async {
     final resp = await http.post(
       _u('delete_fare.php'),
-      headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
       body: jsonEncode({'id': id, 'fareId': id}),
     );
     final json = _parse(resp);

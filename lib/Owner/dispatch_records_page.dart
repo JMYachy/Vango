@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vango2/service/dispatch_service.dart' show DispatchService;
+import 'package:vango2/service/dispatch_service.dart'; // ✅ Correct import
 
-
-// Color palette (reuse from main_dashboard.dart)
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -22,26 +20,26 @@ class DispatchRecordsPage extends StatefulWidget {
 }
 
 class _DispatchRecordsPageState extends State<DispatchRecordsPage> {
-  List<Map<String, dynamic>> _dispatchRecords = [];
+  List<Map<String, dynamic>> _records = [];
   bool _isLoading = true;
-  String? _errorMessage;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _fetchDispatchRecords();
+    _loadRecords();
   }
 
-  Future<void> _fetchDispatchRecords() async {
+  Future<void> _loadRecords() async {
     try {
-      final records = await DispatchService.getDispatchRecords(widget.terminalId);
+      final data = await DispatchService.getDispatchRecords(widget.terminalId);
       setState(() {
-        _dispatchRecords = records;
+        _records = data;
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
-        _errorMessage = e.toString();
+        _error = e.toString();
         _isLoading = false;
       });
     }
@@ -54,30 +52,24 @@ class _DispatchRecordsPageState extends State<DispatchRecordsPage> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            colors: [
-              colorEmerald,
-              colorBlue,
-              colorLightBlue,
-            ],
+            colors: [colorEmerald, colorBlue, colorLightBlue],
           ),
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: Text(
-                    'Dispatch Records\nfor ${widget.terminalName}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 28,
-                    ),
+                Text(
+                  'Dispatch Records\n${widget.terminalName}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 26,
                   ),
                 ),
+                const SizedBox(height: 16),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(16),
@@ -85,23 +77,19 @@ class _DispatchRecordsPageState extends State<DispatchRecordsPage> {
                       color: Colors.white.withOpacity(0.95),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 8,
-                          offset: Offset(0, 4),
-                        ),
+                        BoxShadow(color: Colors.black12, blurRadius: 8),
                       ],
                     ),
                     child: _isLoading
                         ? const Center(child: CircularProgressIndicator(color: colorBlue))
-                        : _errorMessage != null
+                        : _error != null
                         ? Center(
                       child: Text(
-                        _errorMessage!,
+                        _error!,
                         style: const TextStyle(color: Colors.red),
                       ),
                     )
-                        : _dispatchRecords.isEmpty
+                        : _records.isEmpty
                         ? const Center(
                       child: Text(
                         'No dispatch records found.',
@@ -109,34 +97,33 @@ class _DispatchRecordsPageState extends State<DispatchRecordsPage> {
                       ),
                     )
                         : ListView.separated(
-                      itemCount: _dispatchRecords.length,
-                      separatorBuilder: (context, index) => const Divider(),
-                      itemBuilder: (context, index) {
-                        final record = _dispatchRecords[index];
+                      itemCount: _records.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (_, i) {
+                        final r = _records[i];
                         return ListTile(
-                          leading: const Icon(Icons.local_shipping, color: colorBlue),
+                          leading: const Icon(Icons.local_shipping,
+                              color: colorBlue),
                           title: Text(
-                            'Ticket Number: ${record['ticketNum']}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            'Ticket: ${r['ticketNum'] ?? 'N/A'}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold),
                           ),
                           subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
                             children: [
-                              Text('Terminal: ${widget.terminalName}'),
-                              Text('Driver ID: ${record['driverId']}'),
-                              Text('Van ID: ${record['vanId']}'),
-                              Text('Cooperative ID: ${record['cooperativeId']}'),
-                              Text('Date: ${record['date']}'),
-                              Text('Arrival: ${record['arrival']}'),
-                              Text('Departure: ${record['departure']}'),
-                              Text('Male Quantity: ${record['maleQuantity']}'),
-                              Text('Female Quantity: ${record['femaleQuantity']}'),
-                              Text('Status: ${record['status']}'),
+                              Text('Driver: ${r['driverName'] ?? ''}'),
+                              Text('Van: ${r['plateNum'] ?? ''}'),
+                              Text('Cooperative: ${r['cooperativeName'] ?? ''}'),
+                              Text('Date: ${r['date'] ?? ''}'),
+                              Text('Male: ${r['maleQuantity'] ?? ''}'),
+                              Text('Female: ${r['femaleQuantity'] ?? ''}'),
+                              Text('Status: ${r['status'] ?? ''}'),
                             ],
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                              borderRadius: BorderRadius.circular(8)),
                           tileColor: Colors.white,
                         );
                       },

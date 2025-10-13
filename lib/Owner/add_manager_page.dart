@@ -21,14 +21,22 @@ class _AddManagerPageState extends State<AddManagerPage> {
   final _firstnameController = TextEditingController();
   final _middlenameController = TextEditingController();
   final _lastnameController = TextEditingController();
-  final _genderController = TextEditingController();
   final _birthdateController = TextEditingController();
   final _addressController = TextEditingController();
   final _contactNumberController = TextEditingController();
   final _emailController = TextEditingController();
 
+  String? _selectedGender; // ✅ store radio selection
+
   Future<void> _addManager() async {
     if (_formKey.currentState!.validate()) {
+      if (_selectedGender == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please select a gender")),
+        );
+        return;
+      }
+
       final managerData = {
         "username": _usernameController.text.trim(),
         "password": _passwordController.text,
@@ -36,7 +44,7 @@ class _AddManagerPageState extends State<AddManagerPage> {
         "firstname": _firstnameController.text.trim(),
         "middlename": _middlenameController.text.trim(),
         "lastname": _lastnameController.text.trim(),
-        "gender": _genderController.text.trim(),
+        "gender": _selectedGender!, // ✅ radio value
         "birthdate": _birthdateController.text.trim(),
         "address": _addressController.text.trim(),
         "contactNumber": _contactNumberController.text.trim(),
@@ -82,7 +90,8 @@ class _AddManagerPageState extends State<AddManagerPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Column(
               children: [
                 const Padding(
@@ -116,57 +125,95 @@ class _AddManagerPageState extends State<AddManagerPage> {
                         children: [
                           TextFormField(
                             controller: _usernameController,
-                            decoration: const InputDecoration(labelText: 'Username'),
-                            validator: (value) => value!.isEmpty ? 'Username is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'Username'),
+                            validator: (value) =>
+                            value!.isEmpty ? 'Username is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _passwordController,
-                            decoration: const InputDecoration(labelText: 'Password'),
+                            decoration:
+                            const InputDecoration(labelText: 'Password'),
                             obscureText: true,
-                            validator: (value) => value!.isEmpty ? 'Password is required' : null,
+                            validator: (value) =>
+                            value!.isEmpty ? 'Password is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _firstnameController,
-                            decoration: const InputDecoration(labelText: 'First Name'),
-                            validator: (value) => value!.isEmpty ? 'First name is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'First Name'),
+                            validator: (value) =>
+                            value!.isEmpty ? 'First name is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _middlenameController,
-                            decoration: const InputDecoration(labelText: 'Middle Name'),
+                            decoration:
+                            const InputDecoration(labelText: 'Middle Name'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _lastnameController,
-                            decoration: const InputDecoration(labelText: 'Last Name'),
-                            validator: (value) => value!.isEmpty ? 'Last name is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'Last Name'),
+                            validator: (value) =>
+                            value!.isEmpty ? 'Last name is required' : null,
                           ),
                           const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _genderController,
-                            decoration: const InputDecoration(labelText: 'Gender'),
+
+                          // ✅ Gender Radio Buttons
+                          const Text("Gender",
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: RadioListTile<String>(
+                                  title: const Text("Male"),
+                                  value: "Male",
+                                  groupValue: _selectedGender,
+                                  onChanged: (val) {
+                                    setState(() => _selectedGender = val);
+                                  },
+                                ),
+                              ),
+                              Expanded(
+                                child: RadioListTile<String>(
+                                  title: const Text("Female"),
+                                  value: "Female",
+                                  groupValue: _selectedGender,
+                                  onChanged: (val) {
+                                    setState(() => _selectedGender = val);
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
+
                           TextFormField(
                             controller: _birthdateController,
-                            decoration: const InputDecoration(labelText: 'Birthdate (YYYY-MM-DD)'),
+                            decoration: const InputDecoration(
+                                labelText: 'Birthdate (YYYY-MM-DD)'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _addressController,
-                            decoration: const InputDecoration(labelText: 'Address'),
+                            decoration:
+                            const InputDecoration(labelText: 'Address'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _contactNumberController,
-                            decoration: const InputDecoration(labelText: 'Contact Number'),
+                            decoration: const InputDecoration(
+                                labelText: 'Contact Number'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _emailController,
-                            decoration: const InputDecoration(labelText: 'Email'),
+                            decoration:
+                            const InputDecoration(labelText: 'Email'),
                           ),
                           const SizedBox(height: 32),
                           ElevatedButton(
@@ -176,7 +223,8 @@ class _AddManagerPageState extends State<AddManagerPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding:
+                              const EdgeInsets.symmetric(vertical: 16),
                             ),
                             child: const Text(
                               'Add Manager',

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vango2/service/add_cargo_service.dart' show AddCargoService;
+import 'package:vango2/service/add_cargo_service.dart';
 
-
-// Color palette (reuse from main_dashboard.dart)
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
 const Color colorLightBlue = Color(0xFFE9F1F7);
@@ -17,23 +15,21 @@ class AddCargoPage extends StatefulWidget {
 }
 
 class _AddCargoPageState extends State<AddCargoPage> {
-  final TextEditingController _cargoNameController = TextEditingController();
-  final TextEditingController _quantityController = TextEditingController();
-  final TextEditingController _senderController = TextEditingController();
-  final TextEditingController _receiverController = TextEditingController();
+  final _cargoNameController = TextEditingController();
+  final _quantityController = TextEditingController();
+  final _senderController = TextEditingController();
+  final _receiverController = TextEditingController();
 
   int? _selectedDispatchId;
   String? _selectedDriverName;
   String? _selectedPlateNumber;
 
-  Future<List<Map<String, dynamic>>> _fetchWaitingDispatches() async {
-    // ⚠️ Replace with API later if needed
-    // Currently still fetching from local SQLite for available dispatches
-    // If you already have a get_waiting_dispatches.php, hook it here.
-    return [
-      {"dispatchId": 1, "driverName": "Juan Dela Cruz", "vanPlateNumber": "ABC-123"},
-      {"dispatchId": 2, "driverName": "Pedro Santos", "vanPlateNumber": "XYZ-456"},
-    ];
+  late Future<List<Map<String, dynamic>>> _dispatchFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _dispatchFuture = AddCargoService.fetchWaitingDispatches(widget.terminalId);
   }
 
   Future<void> _addCargo() async {
@@ -57,15 +53,12 @@ class _AddCargoPageState extends State<AddCargoPage> {
       dispatchId: _selectedDispatchId!,
     );
 
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(response['message'] ?? 'Request completed.')),
+    );
+
     if (response['success'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response['message'] ?? 'Cargo added successfully!')),
-      );
       Navigator.pop(context, true);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response['message'] ?? 'Failed to add cargo.')),
-      );
     }
   }
 
@@ -76,11 +69,7 @@ class _AddCargoPageState extends State<AddCargoPage> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
-            colors: [
-              colorEmerald,
-              colorBlue,
-              colorLightBlue,
-            ],
+            colors: [colorEmerald, colorBlue, colorLightBlue],
           ),
         ),
         child: SafeArea(
@@ -88,104 +77,86 @@ class _AddCargoPageState extends State<AddCargoPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Column(
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 16.0),
-                  child: Text(
-                    'Add Cargo',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 28,
-                    ),
+                const Text(
+                  'Add Cargo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 28,
                   ),
                 ),
+                const SizedBox(height: 12),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.95),
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 8,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
                     ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          FutureBuilder<List<Map<String, dynamic>>>(
-                            future: _fetchWaitingDispatches(),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState == ConnectionState.waiting) {
-                                return const CircularProgressIndicator();
-                              }
-                              if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                                return const Text('No waiting dispatches available.');
-                              }
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _dispatchFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
 
-                              final dispatches = snapshot.data!;
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  DropdownButtonFormField<int>(
-                                    decoration: const InputDecoration(labelText: 'Select Dispatch'),
-                                    items: dispatches.map((dispatch) {
-                                      return DropdownMenuItem<int>(
-                                        value: dispatch['dispatchId'] as int,
-                                        child: Text(
-                                          'Driver: ${dispatch['driverName']}, Van: ${dispatch['vanPlateNumber']}',
-                                        ),
-                                      );
-                                    }).toList(),
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _selectedDispatchId = value;
-                                        final selectedDispatch = dispatches.firstWhere(
-                                              (dispatch) => dispatch['dispatchId'] == value,
-                                        );
-                                        _selectedDriverName = selectedDispatch['driverName'];
-                                        _selectedPlateNumber = selectedDispatch['vanPlateNumber'];
-                                      });
-                                    },
+                        final dispatches = snapshot.data ?? [];
+
+                        if (dispatches.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              "No available dispatches found.",
+                              style: TextStyle(color: colorBlue),
+                            ),
+                          );
+                        }
+
+                        return ListView(
+                          children: [
+                            DropdownButtonFormField<int>(
+                              decoration: const InputDecoration(labelText: 'Select Dispatch'),
+                              items: dispatches.map((dispatch) {
+                                return DropdownMenuItem<int>(
+                                  value: dispatch['dispatchId'],
+                                  child: Text(
+                                    'Driver: ${dispatch['driverName']} - Van: ${dispatch['vanPlateNumber']}',
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'Driver Name: ${_selectedDriverName ?? 'Not selected'}',
-                                    style: const TextStyle(fontSize: 16),
-                                  ),
-                                  Text(
-                                    'Plate Number: ${_selectedPlateNumber ?? 'Not selected'}',
-                                    style: const TextStyle(fontSize: 16),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: _cargoNameController,
-                            decoration: const InputDecoration(labelText: 'Cargo Name'),
-                          ),
-                          TextField(
-                            controller: _quantityController,
-                            decoration: const InputDecoration(labelText: 'Quantity'),
-                            keyboardType: TextInputType.number,
-                          ),
-                          TextField(
-                            controller: _senderController,
-                            decoration: const InputDecoration(labelText: 'Sender'),
-                          ),
-                          TextField(
-                            controller: _receiverController,
-                            decoration: const InputDecoration(labelText: 'Receiver'),
-                          ),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedDispatchId = value;
+                                  final selected = dispatches.firstWhere(
+                                        (d) => d['dispatchId'] == value,
+                                  );
+                                  _selectedDriverName = selected['driverName'];
+                                  _selectedPlateNumber = selected['vanPlateNumber'];
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            Text('Driver: ${_selectedDriverName ?? 'Not selected'}'),
+                            Text('Van: ${_selectedPlateNumber ?? 'Not selected'}'),
+                            const Divider(),
+                            TextField(
+                              controller: _cargoNameController,
+                              decoration: const InputDecoration(labelText: 'Cargo Name'),
+                            ),
+                            TextField(
+                              controller: _quantityController,
+                              decoration: const InputDecoration(labelText: 'Quantity'),
+                              keyboardType: TextInputType.number,
+                            ),
+                            TextField(
+                              controller: _senderController,
+                              decoration: const InputDecoration(labelText: 'Sender'),
+                            ),
+                            TextField(
+                              controller: _receiverController,
+                              decoration: const InputDecoration(labelText: 'Receiver'),
+                            ),
+                            const SizedBox(height: 20),
+                            ElevatedButton(
                               onPressed: _addCargo,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: colorBlue,
@@ -194,13 +165,12 @@ class _AddCargoPageState extends State<AddCargoPage> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                elevation: 2,
                               ),
-                              child: const Text('Add Cargo', style: TextStyle(fontSize: 16)),
+                              child: const Text('Add Cargo'),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),

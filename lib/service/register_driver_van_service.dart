@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 class RegisterDriverVanService {
-  static const String _url = "https://vangoph.com/api/register_driver_van.php";
+  static const String _url =
+      "https://vangoph.com/api/submit_membership_request.php";
 
   static Future<bool> registerDriverVan({
     required Map<String, String> fields,
@@ -12,12 +13,10 @@ class RegisterDriverVanService {
     try {
       var request = http.MultipartRequest('POST', Uri.parse(_url));
 
-      // Text fields
       fields.forEach((key, value) {
         request.fields[key] = value;
       });
 
-      // File uploads
       for (var entry in files.entries) {
         if (await entry.value.exists()) {
           request.files.add(await http.MultipartFile.fromPath(
@@ -29,16 +28,17 @@ class RegisterDriverVanService {
 
       var response = await request.send();
       final respStr = await response.stream.bytesToString();
+      print("🔍 Server response: $respStr");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(respStr);
         return data['success'] == true;
       } else {
-        print("Server error: ${response.statusCode}, $respStr");
+        print("❌ Server error: ${response.statusCode} $respStr");
         return false;
       }
     } catch (e) {
-      print("Error in registerDriverVan: $e");
+      print("❌ Error in registerDriverVan: $e");
       return false;
     }
   }

@@ -15,7 +15,8 @@ class RegisterDriverAndVanPage extends StatefulWidget {
   const RegisterDriverAndVanPage({super.key, required this.managerUsername});
 
   @override
-  State<RegisterDriverAndVanPage> createState() => _RegisterDriverAndVanPageState();
+  State<RegisterDriverAndVanPage> createState() =>
+      _RegisterDriverAndVanPageState();
 }
 
 class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
@@ -52,27 +53,27 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
       final list = await TerminalService.getTerminals();
       setState(() => _terminals = list);
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Failed to load terminals: $e")));
+      _snack("Failed to load terminals: $e");
     }
   }
 
   Future<void> _fetchCoops(int terminalId) async {
     try {
-      final list = await CooperativeService.getCooperativesByTerminal(terminalId);
+      final list =
+      await CooperativeService.getCooperativesByTerminal(terminalId);
       setState(() {
         _cooperatives = list;
-        _selectedCoopId = null; // reset cooperative when terminal changes
+        _selectedCoopId = null;
       });
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Failed to load cooperatives: $e")));
+      _snack("Failed to load cooperatives: $e");
     }
   }
 
   Future<void> _pickImage(void Function(File) onPick) async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.camera, imageQuality: 80);
+    final picked =
+    await picker.pickImage(source: ImageSource.camera, imageQuality: 80);
     if (picked != null) onPick(File(picked.path));
   }
 
@@ -84,8 +85,17 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
     if (_selectedCoopId == null) {
       return _snack("Please select a cooperative");
     }
+    if (_licenseImage == null) {
+      return _snack("License photo is required");
+    }
+    if (_membershipIdImage == null) {
+      return _snack("Membership ID photo is required");
+    }
 
     setState(() => _loading = true);
+
+    final coopName = _cooperatives
+        .firstWhere((c) => c['cooperativeId'] == _selectedCoopId)['name'];
 
     final success = await RegisterDriverVanService.registerDriverVan(
       fields: {
@@ -95,15 +105,15 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
         'middlename': _middlenameController.text,
         'lastname': _lastnameController.text,
         'terminalId': _selectedTerminalId.toString(),
-        'cooperativeId': _selectedCoopId.toString(),
+        'cooperative': coopName,
         'plateNum': _plateNumController.text,
         'quantity': _quantityController.text,
       },
       files: {
-        if (_licenseImage != null) 'licenseNumber': _licenseImage!,
-        if (_membershipIdImage != null) 'membershipIdNumber': _membershipIdImage!,
-        if (_orImage != null) 'ORNumImage': _orImage!,
-        if (_crImage != null) 'CRNumImage': _crImage!,
+        'licenseNumber': _licenseImage!, // ✅ required
+        'membershipIdNumber': _membershipIdImage!, // ✅ required
+        if (_orImage != null) 'orNumber': _orImage!,
+        if (_crImage != null) 'crNumber': _crImage!,
       },
     );
 
@@ -113,7 +123,9 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(success ? 'Request submitted successfully' : 'Submission failed'),
+        content: Text(success
+            ? 'Request submitted successfully'
+            : 'Submission failed'),
       ),
     );
 
@@ -121,43 +133,48 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
   }
 
   void _snack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Widget _buildImageField(String label, File? image, void Function(File) onPick) {
+  Widget _buildImageField(
+      String label, File? image, void Function(File) onPick) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 16)),
-        Row(
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Container(
-                height: 40,
-                alignment: Alignment.centerLeft,
-                child: image == null
-                    ? const Text('No image selected', style: TextStyle(color: Colors.grey))
-                    : const SizedBox.shrink(),
+            Text(label, style: const TextStyle(fontSize: 16)),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.centerLeft,
+                    child: image == null
+                        ? const Text('No image selected',
+                        style: TextStyle(color: Colors.grey))
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.camera_alt, color: colorBlue),
+                  onPressed: () => _pickImage(onPick),
+                ),
+              ],
+            ),
+            if (image != null)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                height: 100,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  border: Border.all(color: colorBlue),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Image.file(image, fit: BoxFit.cover),
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.camera_alt, color: colorBlue),
-              onPressed: () => _pickImage(onPick),
-            ),
-          ],
-        ),
-        if (image != null)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            height: 100,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              border: Border.all(color: colorBlue),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Image.file(image, fit: BoxFit.cover),
-          ),
-      ]),
+          ]),
     );
   }
 
@@ -192,59 +209,84 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.95),
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4))],
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Colors.black12,
+                            blurRadius: 8,
+                            offset: Offset(0, 4))
+                      ],
                     ),
                     child: Column(
                       children: [
                         TextFormField(
                           controller: _usernameController,
-                          decoration: const InputDecoration(labelText: 'Username'),
-                          validator: (v) => v!.isEmpty ? 'Enter username' : null,
+                          decoration:
+                          const InputDecoration(labelText: 'Username'),
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter username' : null,
                         ),
                         TextFormField(
                           controller: _passwordController,
-                          decoration: const InputDecoration(labelText: 'Password'),
+                          decoration:
+                          const InputDecoration(labelText: 'Password'),
                           obscureText: true,
-                          validator: (v) => v!.isEmpty ? 'Enter password' : null,
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter password' : null,
                         ),
                         TextFormField(
                           controller: _firstnameController,
-                          decoration: const InputDecoration(labelText: 'First Name'),
-                          validator: (v) => v!.isEmpty ? 'Enter first name' : null,
+                          decoration:
+                          const InputDecoration(labelText: 'First Name'),
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter first name' : null,
                         ),
                         TextFormField(
                           controller: _middlenameController,
-                          decoration: const InputDecoration(labelText: 'Middle Name'),
+                          decoration:
+                          const InputDecoration(labelText: 'Middle Name'),
                         ),
                         TextFormField(
                           controller: _lastnameController,
-                          decoration: const InputDecoration(labelText: 'Last Name'),
-                          validator: (v) => v!.isEmpty ? 'Enter last name' : null,
+                          decoration:
+                          const InputDecoration(labelText: 'Last Name'),
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter last name' : null,
                         ),
                         const SizedBox(height: 16),
-                        _buildImageField('License (Photo)', _licenseImage, (f) => setState(() => _licenseImage = f)),
-                        _buildImageField('Membership ID (Photo)', _membershipIdImage, (f) => setState(() => _membershipIdImage = f)),
+                        _buildImageField(
+                            'License (Photo)', _licenseImage,
+                                (f) => setState(() => _licenseImage = f)),
+                        _buildImageField(
+                            'Membership ID (Photo)', _membershipIdImage,
+                                (f) =>
+                                setState(() => _membershipIdImage = f)),
                         TextFormField(
                           controller: _plateNumController,
-                          decoration: const InputDecoration(labelText: 'Van Plate Number'),
-                          validator: (v) => v!.isEmpty ? 'Enter plate number' : null,
+                          decoration: const InputDecoration(
+                              labelText: 'Van Plate Number'),
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter plate number' : null,
                         ),
                         TextFormField(
                           controller: _quantityController,
-                          decoration: const InputDecoration(labelText: 'Quantity'),
+                          decoration:
+                          const InputDecoration(labelText: 'Quantity'),
                           keyboardType: TextInputType.number,
-                          validator: (v) => v!.isEmpty ? 'Enter quantity' : null,
+                          validator: (v) =>
+                          v!.isEmpty ? 'Enter quantity' : null,
                         ),
-                        _buildImageField('OR Number (Photo)', _orImage, (f) => setState(() => _orImage = f)),
-                        _buildImageField('CR Number (Photo)', _crImage, (f) => setState(() => _crImage = f)),
+                        _buildImageField('OR Number (Photo)', _orImage,
+                                (f) => setState(() => _orImage = f)),
+                        _buildImageField('CR Number (Photo)', _crImage,
+                                (f) => setState(() => _crImage = f)),
                         DropdownButtonFormField<int>(
                           value: _selectedTerminalId,
                           hint: const Text('Select Terminal'),
                           items: _terminals
                               .map((t) => DropdownMenuItem<int>(
-                            value: t['terminalId'] as int,
-                            child: Text(t['terminalName'] as String),
-                          ))
+                              value: t['terminalId'] as int,
+                              child:
+                              Text(t['terminalName'] as String)))
                               .toList(),
                           onChanged: (val) {
                             setState(() {
@@ -254,7 +296,8 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
                               _fetchCoops(val);
                             }
                           },
-                          validator: (v) => v == null ? 'Select terminal' : null,
+                          validator: (v) =>
+                          v == null ? 'Select terminal' : null,
                         ),
                         const SizedBox(height: 16),
                         DropdownButtonFormField<int>(
@@ -262,12 +305,13 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
                           hint: const Text('Select Cooperative'),
                           items: _cooperatives
                               .map((c) => DropdownMenuItem<int>(
-                            value: c['cooperativeId'] as int,
-                            child: Text(c['name'] as String),
-                          ))
+                              value: c['cooperativeId'] as int,
+                              child: Text(c['name'] as String)))
                               .toList(),
-                          onChanged: (val) => setState(() => _selectedCoopId = val),
-                          validator: (v) => v == null ? 'Select cooperative' : null,
+                          onChanged: (val) =>
+                              setState(() => _selectedCoopId = val),
+                          validator: (v) =>
+                          v == null ? 'Select cooperative' : null,
                         ),
                         const SizedBox(height: 20),
                         ElevatedButton(
@@ -275,11 +319,14 @@ class _RegisterDriverAndVanPageState extends State<RegisterDriverAndVanPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colorBlue,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 32),
                           ),
                           child: _loading
-                              ? const CircularProgressIndicator(color: Colors.white)
+                              ? const CircularProgressIndicator(
+                              color: Colors.white)
                               : const Text('Submit Request'),
                         ),
                       ],

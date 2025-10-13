@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vango2/service/dispatcher_service.dart' show DispatcherService;
+import 'package:intl/intl.dart'; // ✅ for formatting selected date
 
 const Color colorEmerald = Color(0xFF1F7895);
 const Color colorBlue = Color(0xFF1D84B5);
@@ -26,6 +27,34 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
   final _contactNumberController = TextEditingController();
   final _emailController = TextEditingController();
   String? _selectedGender;
+
+  /// ✅ Opens a date picker dialog and fills the birthdate field.
+  Future<void> _selectBirthdate() async {
+    final now = DateTime.now();
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 18), // default: 18 years old
+      firstDate: DateTime(1900),
+      lastDate: DateTime(now.year - 10), // at least 10 years old
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: colorBlue,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedDate != null) {
+      final formattedDate = DateFormat('yyyy-MM-dd').format(pickedDate);
+      setState(() => _birthdateController.text = formattedDate);
+    }
+  }
 
   Future<void> _addDispatcher() async {
     if (_formKey.currentState!.validate()) {
@@ -58,9 +87,10 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
         } else {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(
-                "❌ Failed to add dispatcher: ${result['message'] ?? ''}"
-            )),
+            SnackBar(
+              content: Text(
+                  "❌ Failed to add dispatcher: ${result['message'] ?? ''}"),
+            ),
           );
         }
       } catch (e) {
@@ -84,7 +114,8 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Column(
               children: [
                 const Padding(
@@ -118,62 +149,92 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
                         children: [
                           TextFormField(
                             controller: _usernameController,
-                            decoration: const InputDecoration(labelText: 'Username'),
-                            validator: (v) => v!.isEmpty ? 'Username is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'Username'),
+                            validator: (v) =>
+                            v!.isEmpty ? 'Username is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _passwordController,
-                            decoration: const InputDecoration(labelText: 'Password'),
+                            decoration:
+                            const InputDecoration(labelText: 'Password'),
                             obscureText: true,
-                            validator: (v) => v!.isEmpty ? 'Password is required' : null,
+                            validator: (v) =>
+                            v!.isEmpty ? 'Password is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _firstnameController,
-                            decoration: const InputDecoration(labelText: 'First Name'),
-                            validator: (v) => v!.isEmpty ? 'First name is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'First Name'),
+                            validator: (v) =>
+                            v!.isEmpty ? 'First name is required' : null,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _middlenameController,
-                            decoration: const InputDecoration(labelText: 'Middle Name'),
+                            decoration:
+                            const InputDecoration(labelText: 'Middle Name'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _lastnameController,
-                            decoration: const InputDecoration(labelText: 'Last Name'),
-                            validator: (v) => v!.isEmpty ? 'Last name is required' : null,
+                            decoration:
+                            const InputDecoration(labelText: 'Last Name'),
+                            validator: (v) =>
+                            v!.isEmpty ? 'Last name is required' : null,
                           ),
                           const SizedBox(height: 16),
                           DropdownButtonFormField<String>(
                             value: _selectedGender,
                             items: const [
-                              DropdownMenuItem(value: "Male", child: Text("Male")),
-                              DropdownMenuItem(value: "Female", child: Text("Female")),
+                              DropdownMenuItem(
+                                  value: "Male", child: Text("Male")),
+                              DropdownMenuItem(
+                                  value: "Female", child: Text("Female")),
                             ],
-                            onChanged: (val) => setState(() => _selectedGender = val),
-                            decoration: const InputDecoration(labelText: 'Gender'),
+                            onChanged: (val) =>
+                                setState(() => _selectedGender = val),
+                            decoration:
+                            const InputDecoration(labelText: 'Gender'),
+                            validator: (val) =>
+                            val == null || val.isEmpty ? 'Select gender' : null,
                           ),
                           const SizedBox(height: 16),
+
+                          // ✅ Birthdate Picker
                           TextFormField(
                             controller: _birthdateController,
-                            decoration: const InputDecoration(labelText: 'Birthdate (YYYY-MM-DD)'),
+                            readOnly: true,
+                            onTap: _selectBirthdate,
+                            decoration: const InputDecoration(
+                              labelText: 'Birthdate',
+                              hintText: 'Select birthdate',
+                              suffixIcon:
+                              Icon(Icons.calendar_today, color: colorBlue),
+                            ),
+                            validator: (v) =>
+                            v!.isEmpty ? 'Birthdate is required' : null,
                           ),
+
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _addressController,
-                            decoration: const InputDecoration(labelText: 'Address'),
+                            decoration:
+                            const InputDecoration(labelText: 'Address'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _contactNumberController,
-                            decoration: const InputDecoration(labelText: 'Contact Number'),
+                            decoration: const InputDecoration(
+                                labelText: 'Contact Number'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _emailController,
-                            decoration: const InputDecoration(labelText: 'Email'),
+                            decoration:
+                            const InputDecoration(labelText: 'Email'),
                           ),
                           const SizedBox(height: 32),
                           ElevatedButton(
@@ -183,7 +244,8 @@ class _AddDispatcherPageState extends State<AddDispatcherPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding:
+                              const EdgeInsets.symmetric(vertical: 16),
                             ),
                             child: const Text(
                               'Add Dispatcher',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../service/cargo_service.dart';
 
 // Color palette (reuse from main_dashboard.dart)
@@ -20,6 +21,8 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
   bool _isLoading = true;
   String? _errorMessage;
 
+  final String today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
   @override
   void initState() {
     super.initState();
@@ -32,8 +35,12 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
       setState(() {
         _terminals = terminals;
         if (_terminals.isNotEmpty) {
-          _selectedTerminalId = int.tryParse(_terminals.first['terminalId'].toString());
-          _fetchCargoByTerminal(_selectedTerminalId!);
+          _selectedTerminalId =
+              int.tryParse(_terminals.first['terminalId'].toString());
+          _fetchCargoByTerminalAndDate(_selectedTerminalId!, today);
+        } else {
+          _isLoading = false;
+          _errorMessage = "No terminals found.";
         }
       });
     } catch (e) {
@@ -44,14 +51,17 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
     }
   }
 
-  Future<void> _fetchCargoByTerminal(int terminalId) async {
+  Future<void> _fetchCargoByTerminalAndDate(int terminalId, String date) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
-      final cargo = await CargoService.getCargoByTerminal(terminalId);
+      final cargo = await CargoService.getCargoByTerminalAndDate(
+        terminalId: terminalId,
+        date: date,
+      );
       setState(() {
         _cargoRecords = cargo;
         _isLoading = false;
@@ -76,7 +86,8 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Column(
               children: [
                 const Padding(
@@ -91,7 +102,7 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
                   ),
                 ),
 
-                // Dropdown for Terminals
+                // Terminal Dropdown
                 if (_terminals.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
@@ -105,23 +116,24 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
                         ),
                       ),
                       items: _terminals.map((terminal) {
+                        final tid = int.tryParse(
+                            terminal['terminalId'].toString()) ??
+                            0;
                         return DropdownMenuItem<int>(
-                          value: int.tryParse(terminal['terminalId'].toString()),
-                          child: Text(terminal['terminalName']),
+                          value: tid,
+                          child: Text(terminal['terminalName'] ?? 'Unknown'),
                         );
                       }).toList(),
                       onChanged: (value) {
                         if (value != null) {
-                          setState(() {
-                            _selectedTerminalId = value;
-                          });
-                          _fetchCargoByTerminal(value);
+                          setState(() => _selectedTerminalId = value);
+                          _fetchCargoByTerminalAndDate(value, today);
                         }
                       },
                     ),
                   ),
 
-                // Cargo Records List
+                // Cargo List Display
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(12),
@@ -137,48 +149,78 @@ class _ViewCargoRecordPageState extends State<ViewCargoRecordPage> {
                       ],
                     ),
                     child: _isLoading
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const Center(
+                      child: CircularProgressIndicator(
+                        color: colorBlue,
+                      ),
+                    )
                         : _errorMessage != null
                         ? Center(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(color: Colors.red),
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontSize: 14,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     )
                         : _cargoRecords.isEmpty
                         ? const Center(
                       child: Text(
-                        'No cargo records found.',
+                        'No cargo records found for today.',
                         style: TextStyle(color: colorBlue),
                       ),
                     )
-                        : ListView.separated(
-                      itemCount: _cargoRecords.length,
-                      separatorBuilder: (context, index) => const Divider(),
-                      itemBuilder: (context, index) {
-                        final record = _cargoRecords[index];
-                        return ListTile(
-                          leading: const Icon(Icons.inventory_2, color: colorBlue),
-                          title: Text(
-                            'Item: ${record['item']}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Quantity: ${record['quantity']}'),
-                              Text('Date: ${record['date']}'),
-                              Text('Sender: ${record['sender']}'),
-                              Text('Receiver: ${record['receiver']}'),
-                            ],
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          tileColor: Colors.white,
-                        );
+                        : RefreshIndicator(
+                      onRefresh: () async {
+                        if (_selectedTerminalId != null) {
+                          await _fetchCargoByTerminalAndDate(
+                              _selectedTerminalId!, today);
+                        }
                       },
+                      child: ListView.separated(
+                        itemCount: _cargoRecords.length,
+                        separatorBuilder: (context, index) =>
+                        const Divider(),
+                        itemBuilder: (context, index) {
+                          final record = _cargoRecords[index];
+                          return ListTile(
+                            leading: const Icon(
+                              Icons.inventory_2,
+                              color: colorBlue,
+                            ),
+                            title: Text(
+                              'Item: ${record['item'] ?? 'N/A'}',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                    'Quantity: ${record['quantity'] ?? '-'}'),
+                                Text(
+                                    'Date: ${record['date'] ?? 'Unknown'}'),
+                                Text(
+                                    'Sender: ${record['sender'] ?? '-'}'),
+                                Text(
+                                    'Receiver: ${record['receiver'] ?? '-'}'),
+                                Text(
+                                    'Driver: ${record['driverFullName'] ?? 'N/A'}'),
+                                Text(
+                                    'Plate: ${record['plateNum'] ?? 'N/A'}'),
+                              ],
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                              BorderRadius.circular(8),
+                            ),
+                            tileColor: Colors.white,
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
